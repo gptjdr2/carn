@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Profil utilisateur",
+      "description": "Suivi d'initialisation et de version de modèle pour un utilisateur authentifié.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Identifiant Firebase Auth du propriétaire.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Indique si les données initiales ont déjà été créées."
+        },
+        "templateVersion": {
+          "type": "number",
+          "description": "Version du modèle de noms et boutons appliqué."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": ["uid", "seeded", "createdAt", "updatedAt"]
+    },
+    "PresetButton": {
+      "title": "Bouton préconfiguré",
+      "description": "Bouton d'action rapide coloré associant un libellé et le texte écrit dans la note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Texte court affiché sur le bouton.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "noteText": {
+          "type": "string",
+          "description": "Texte inséré dans la note après le nom.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "color": {
+          "type": "string",
+          "description": "Couleur hexadécimale du bouton (#RRGGBB).",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "order": {
+          "type": "number",
+          "description": "Ordre d'affichage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": ["ownerId", "label", "noteText", "color", "order", "createdAt", "updatedAt"]
+    },
+    "Person": {
+      "title": "Nom / Personne",
+      "description": "Bouton de nom cible coloré pour la prise de note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nom affiché sur le bouton.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "description": "Couleur hexadécimale du bouton (#RRGGBB).",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "order": {
+          "type": "number",
+          "description": "Ordre d'affichage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": ["ownerId", "name", "color", "order", "createdAt", "updatedAt"]
+    },
+    "NoteEntry": {
+      "title": "Note",
+      "description": "Note datée associant un nom, un bouton, une polarité (+/-/neutre) et un texte.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "personId": {
+          "type": "string",
+          "description": "ID du document Person ciblé.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "personName": {
+          "type": "string",
+          "description": "Nom au moment de la saisie.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "presetId": {
+          "type": "string",
+          "description": "ID du bouton préconfiguré ou 'free' pour note libre.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "presetLabel": {
+          "type": "string",
+          "description": "Libellé du bouton ou 'Note'.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "presetText": {
+          "type": "string",
+          "description": "Texte configuré sur le bouton (vide si note libre).",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "polarity": {
+          "type": "string",
+          "description": "Polarité de la note (+, -, ou vide).",
+          "enum": ["+", "-", ""],
+          "maxLength": 1
+        },
+        "customNote": {
+          "type": "string",
+          "description": "Note personnelle ajoutée à la saisie.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "fullText": {
+          "type": "string",
+          "description": "Texte complet assemblé de la note.",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Date du jour au format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": [
+        "ownerId",
+        "personId",
+        "personName",
+        "presetId",
+        "presetLabel",
+        "presetText",
+        "polarity",
+        "customNote",
+        "fullText",
+        "dateKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil utilisateur et état d'initialisation."
+    },
+    "/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/PresetButton" },
+      "description": "Boutons préconfigurés colorés par l'utilisateur."
+    },
+    "/people/{personId}": {
+      "schema": { "$ref": "#/entities/Person" },
+      "description": "Noms colorés configurés par l'utilisateur."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteEntry" },
+      "description": "Notes prises, polarisées et datées par l'utilisateur."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Carnet",
+  "description": "Prise de notes rapides sur mobile avec boutons préconfigurés, synchronisation cloud et export CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

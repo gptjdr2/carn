@@ -1,0 +1,238 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Filet de sécurité global par défaut
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.seeded is bool
+        && (!('templateVersion' in data) || (data.templateVersion is number && data.templateVersion >= 0 && data.templateVersion <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreset(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 40
+        && data.noteText is string
+        && data.noteText.size() >= 1
+        && data.noteText.size() <= 200
+        && isValidColor(data.color)
+        && data.order is number
+        && data.order >= 0
+        && data.order <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerson(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && isValidColor(data.color)
+        && data.order is number
+        && data.order >= 0
+        && data.order <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.personId is string
+        && data.personId.size() >= 1
+        && data.personId.size() <= 128
+        && data.personId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.personName is string
+        && data.personName.size() >= 1
+        && data.personName.size() <= 60
+        && data.presetId is string
+        && data.presetId.size() >= 1
+        && data.presetId.size() <= 128
+        && data.presetId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.presetLabel is string
+        && data.presetLabel.size() >= 1
+        && data.presetLabel.size() <= 40
+        && data.presetText is string
+        && data.presetText.size() <= 200
+        && data.polarity is string
+        && data.polarity in ['+', '-', '']
+        && data.customNote is string
+        && data.customNote.size() <= 500
+        && data.fullText is string
+        && data.fullText.size() >= 1
+        && data.fullText.size() <= 800
+        && data.dateKey is string
+        && data.dateKey.size() == 10
+        && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['uid', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'seeded', 'templateVersion', 'createdAt', 'updatedAt'])
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['templateVersion', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'templateVersion', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /presets/{presetId} {
+      allow get: if isValidId(presetId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(presetId)
+        && isValidPreset(incoming())
+        && incoming().keys().hasAll(['ownerId', 'label', 'noteText', 'color', 'order', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'label', 'noteText', 'color', 'order', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(presetId)
+        && isOwner(existing().ownerId)
+        && isValidPreset(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['label', 'noteText', 'color', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['label', 'noteText', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['color', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['label', 'noteText', 'color', 'order', 'updatedAt'])
+        );
+      allow delete: if isValidId(presetId) && isOwner(existing().ownerId);
+    }
+
+    match /people/{personId} {
+      allow get: if isValidId(personId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(personId)
+        && isValidPerson(incoming())
+        && incoming().keys().hasAll(['ownerId', 'name', 'color', 'order', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'color', 'order', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(personId)
+        && isOwner(existing().ownerId)
+        && isValidPerson(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['color', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'order', 'updatedAt'])
+        );
+      allow delete: if isValidId(personId) && isOwner(existing().ownerId);
+    }
+
+    match /notes/{noteId} {
+      allow get: if isValidId(noteId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'personId', 'personName', 'presetId', 'presetLabel',
+          'presetText', 'polarity', 'customNote', 'fullText', 'dateKey', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'personId', 'personName', 'presetId', 'presetLabel',
+          'presetText', 'polarity', 'customNote', 'fullText', 'dateKey', 'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/people/$(incoming().personId))
+        && get(/databases/$(database)/documents/people/$(incoming().personId)).data.ownerId == request.auth.uid
+        && (
+          incoming().presetId == 'free'
+          || (
+            exists(/databases/$(database)/documents/presets/$(incoming().presetId))
+            && get(/databases/$(database)/documents/presets/$(incoming().presetId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isValidId(noteId)
+        && isOwner(existing().ownerId)
+        && isValidNote(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().personId == existing().personId
+        && incoming().presetId == existing().presetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['polarity', 'customNote', 'fullText', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'polarity', 'customNote', 'fullText', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['customNote', 'fullText', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'customNote', 'fullText', 'updatedAt'])
+        );
+      allow delete: if isValidId(noteId) && isOwner(existing().ownerId);
+    }
+  }
+}
